@@ -1,0 +1,205 @@
+# TASKS.md: ReviewPulse build plan
+
+Standing rules live in `AGENTS.md`. This file is the ordered work plan. Complete phases in order. Tick tasks as you finish them and add a line to the Status log at the bottom.
+
+Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else first, then ask).
+
+---
+
+## Phase 0: Foundations
+
+- [ ] Create the monorepo layout from `AGENTS.md` section 3 (empty packages with `__init__.py` / minimal Next.js app)
+- [ ] `docker-compose.yml`: Postgres with pgvector, Redis, api, worker, beat, web
+- [ ] FastAPI skeleton: `/health`, config via Pydantic Settings, structured logging
+- [ ] SQLAlchemy models + Alembic initial migration for the **full** schema in `AGENTS.md` section 5
+- [ ] Unique index on `reviews (tenant_id, source, external_review_id)`
+- [ ] Tooling: ruff, mypy, pytest, pre-commit, `Makefile` targets from `AGENTS.md` section 7
+- [ ] GitHub Actions: lint + test on every push; cache dependencies
+- [ ] `docs/adr/001-normalized-schema.md`
+
+**Accept:** `make up` brings up a healthy stack; `make migrate` applies cleanly on an empty DB; `make lint test` passes locally and in CI.
+
+---
+
+## Phase 1: Ingestion
+
+- [ ] `NormalizedReview` + `ReviewSource` interfaces in `packages/ml`
+- [ ] `POST /api/v1/ingest/upload`: accept CSV and JSON; limits on file size and rows
+- [ ] Validation: `review_text` required; `rating` (1-5), `date`, `app_version`, `language` optional; reject bad rows with per-row reasons, keep good rows
+- [ ] `ingest_jobs` row per upload with status and counts (received, inserted, duplicates, rejected)
+- [ ] `ingest_review()`: single shared insert path, `ON CONFLICT DO NOTHING`, content-hash `external_review_id` for uploads
+- [ ] Celery task processes uploads in batches; endpoint returns a job ID immediately
+- [ ] `GET /api/v1/ingest/jobs/{id}` for status
+- [ ] `scripts/load_kaggle.py`: map the Kaggle Google Play reviews CSVs into the upload format
+- [ ] Tests: malformed rows, large files, re-upload creates zero duplicates, overlapping workers create zero duplicates
+
+**Accept:** uploading a 12,000-row CSV inserts all valid rows; uploading it again inserts 0; bad rows are reported, not fatal.
+**HUMAN:** download the Kaggle datasets into `eval/data/` (gitignored).
+
+---
+
+## Phase 2: PII redaction
+
+- [ ] `Redactor` implementation using Presidio (emails, phone numbers, person names, locations, credit cards, URLs, IP addresses) with custom recognizers for locale-specific phone/ID formats
+- [ ] Redaction runs as the first processing step after ingest; `redacted_text` filled before any other stage runs
+- [ ] Scheduled purge job: null out `raw_text` after `RAW_TEXT_RETENTION_DAYS` (default 30)
+- [ ] `eval/data/synthetic_pii.csv` generator script: reviews with planted fake emails, names, phones and the expected entities
+- [ ] `make eval` computes redaction precision and recall on the synthetic set, writes `eval/results/redaction.json`
+- [ ] Tests: leakage test (no planted entity survives in `redacted_text`), purge job test
+
+**Accept:** leakage test passes; redaction metrics file exists; purge job verified.
+
+---
+
+## Phase 3: Sentiment and model bake-off
+
+- [ ] `SentimentClassifier` implementations: `VaderClassifier`, `HFPretrainedClassifier`, `FinetunedClassifier` (loads from a path or Hub ID), `LLMClassifier` (strict JSON via `LLMClient`)
+- [ ] Confidence threshold config; low-confidence predictions set `is_uncertain=True` (label still returned)
+- [ ] `scripts/make_labeling_sheet.py`: sample 300 reviews (stratified by rating) into `eval/labels/to_label.csv`; 100 rows flagged for double-labeling
+- [ ] `eval/labels/` loader and agreement script (Cohen's kappa for the double-labeled rows)
+- [ ] `reviewpulse_ml/eval/bakeoff.py`: run every classifier on the labeled holdout; record accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, latency per review, and cost per 1,000 reviews (LLM)
+- [ ] Output `eval/results/bakeoff.json` and a rendered `eval/results/bakeoff.md` table
+- [ ] `notebooks/finetune_distilbert.ipynb` (or script) with instructions for free Colab/Kaggle GPU; weights not committed
+- [ ] Pipeline task: classify new reviews with the configured production model; store `model_version`
+- [ ] `docs/adr/00X-sentiment-model-choice.md` explaining the choice from real results
+
+**Accept:** bake-off files generated from the real labeled set; production classifier selectable by config; neutral-class performance discussed honestly in the ADR.
+**HUMAN:** hand-label `to_label.csv`; run fine-tuning in Colab; provide an LLM API key.
+
+---
+
+## Phase 4: Themes
+
+- [ ] Embedding step (sentence-transformers) writing to `embeddings` (pgvector); batch processing; skip already-embedded reviews
+- [ ] BERTopic wrapper: UMAP + HDBSCAN, configurable `min_cluster_size`, outlier handling; per-tenant models versioned and stored as artifacts (path in config)
+- [ ] Write `themes` and `review_themes` (with `relevance_score`) for each fit
+- [ ] Incremental assignment of new reviews to existing themes by nearest centroid; scheduled full re-cluster
+- [ ] LLM naming step: input is cluster keywords + up to N redacted sample reviews (with IDs); output JSON `{name, summary, supporting_review_ids}` validated by Pydantic
+- [ ] **Citation verification:** reject and log any `supporting_review_ids` not in the cluster; fall back to keyword label when invalid after retries
+- [ ] Theme endpoints: `GET /api/v1/themes` (ranked by review count), `GET /api/v1/themes/{id}/reviews` (paginated redacted verbatims)
+- [ ] Evaluation script: topic coherence, plus `eval/labels/theme_ratings.csv` template for human 1-5 interpretability ratings of 50 themes
+- [ ] Tests: invalid citation rejected and logged; theme reviews endpoint returns only the tenant's redacted text
+
+**Accept:** a fitted tenant has ranked themes; every theme returns real linked verbatims; citation test passes.
+**HUMAN:** rate 50 themes for interpretability.
+
+---
+
+## Phase 5: Evaluation harness and CI gate
+
+- [ ] `make eval` writes `validation_runs` rows and `eval/results/*.json`
+- [ ] `eval/golden/`: fixed sample and expected pipeline output; golden-file regression test
+- [ ] CI step: fail if production model macro-F1 on the committed holdout drops below `EVAL_MIN_MACRO_F1` (config, set from the first real result minus a small margin)
+- [ ] `GET /api/v1/validation/latest` returns the metrics and confusion matrix for the dashboard tile
+
+**Accept:** deliberately degrading the model on a branch makes CI fail.
+
+---
+
+## Phase 6: Live sync
+
+- [ ] `GooglePlaySource` implementing `ReviewSource` using the official Play Developer API `reviews.list` with service-account auth; handle pagination and quotas with backoff and jitter
+- [ ] Record real or sanitized API responses into `apps/api/tests/fixtures/google_play/`; mocked integration tests replay them
+- [ ] **Mock store server** (`scripts/mock_store_server.py`) that serves the recorded fixtures with the same shapes, so the full sync flow can be demoed without a live app
+- [ ] Credential storage with envelope encryption; API never returns credentials; connection moves to `needs_reconnect` on auth failure
+- [ ] Celery Beat: per-tenant scheduled polling task; deduplicates through the unique index; writes `ingest_jobs`
+- [ ] Endpoints: connect store, disconnect, trigger sync, sync status
+- [ ] (Stretch) `AppStoreSource` using App Store Connect API: ES256 JWT regenerated before 20-minute expiry, pagination per territory
+
+**Accept:** with the mock server, a new fixture review appears in the DB after a scheduled run with no manual action; revoked credentials show `needs_reconnect`.
+**HUMAN:** Play Console service account and a test app; Apple key for the stretch goal.
+
+---
+
+## Phase 7: Drift detection and alerts
+
+- [ ] Bucket reviews by week and by `app_version`
+- [ ] Population Stability Index and chi-square on sentiment distribution; Jensen-Shannon divergence on theme share; minimum sample size guard
+- [ ] `drift_alerts` with states `open`, `acknowledged`, `resolved`; endpoints to list and acknowledge
+- [ ] Delivery: email (SMTP) and Slack webhook, configurable per tenant
+- [ ] `eval/drift_experiment.py`: run N unchanged window pairs (false-alarm rate) and injected shifts of known size (detection rate); write `eval/results/drift.json`
+- [ ] Tests: unchanged windows stay quiet; injected shift fires; tiny windows never alert
+
+**Accept:** drift metrics file exists with both rates; an alert is delivered to a test inbox or webhook.
+
+---
+
+## Phase 8: Frontend
+
+- [ ] Next.js App Router + TypeScript strict + Tailwind; client generated from the OpenAPI schema (`make client`)
+- [ ] Pages: Overview (sentiment breakdown, top themes), Themes, Theme detail (verbatims with pagination), Validation (accuracy, macro-F1, confusion matrix), Drift (trend chart, alerts), Sources and sync status, Upload (with job progress), Reports, Settings
+- [ ] Loading, empty and error states everywhere; responsive layout; keyboard accessible
+- [ ] Component tests for key views; Playwright e2e for: upload then see results, click a theme then see verbatims
+
+**Accept:** an outsider can find the top complaint and show its evidence within two minutes (owner to verify).
+
+---
+
+## Phase 9: Multi-tenancy and security
+
+- [ ] **Ask the owner** which auth provider to use, then integrate it
+- [ ] `tenant_id` from session via a single dependency; roles `admin`, `analyst`, `viewer` enforced per endpoint
+- [ ] Postgres row-level security policies on every tenant table; tests proving they work even if application filters are missing
+- [ ] Rate limiting per tenant and per IP on upload, sync, and auth-adjacent endpoints
+- [ ] `audit_log` entries for credential changes, exports, API key creation, role changes
+- [ ] Tenant isolation matrix test (every endpoint, tenant A vs tenant B)
+- [ ] Dependabot + `pip-audit` + `npm audit` in CI
+
+**Accept:** isolation matrix passes on every route; RLS test passes.
+
+---
+
+## Phase 10: Reports, public API, cost control
+
+- [ ] CSV and PDF report export (redacted text only)
+- [ ] Per-tenant API keys (hashed at rest), scopes, rotation; documented public endpoints for themes, sentiment, validation, drift
+- [ ] Outbound webhooks (drift alerts, sync failures) with HMAC signatures
+- [ ] LLM cost tracking in `llm_usage`; per-tenant monthly budget cap that blocks further calls; dashboard view of spend
+- [ ] Cache LLM results by input hash so unchanged reviews are never re-sent
+
+**Accept:** public API works with a key via curl; exceeding a test budget visibly blocks LLM calls.
+
+---
+
+## Phase 11: Deployment and observability
+
+- [ ] Multi-stage Dockerfiles for api/worker/beat and web; non-root users; healthchecks
+- [ ] Staging and production environment configs (`infra/`), secrets via platform env vars
+- [ ] Deploy pipeline: run migrations, then deploy; rollback notes in `docs/`
+- [ ] Sentry in api, worker and web; structured logs; uptime check; documented backup and tested restore
+- [ ] `make load`: Locust or k6 script uploading 10,000 reviews; writes throughput and p95 to `eval/load/results.json`
+- [ ] Model artifacts stored in object storage or Hugging Face Hub; worker memory limits documented
+
+**Accept:** public staging and production URLs; a forced error appears in Sentry; load results committed.
+**HUMAN:** create hosting accounts and provide env vars; approve production deploy.
+
+---
+
+## Phase 12: Documentation and storytelling
+
+- [ ] README: what it is, demo GIF placeholder, architecture diagram (Mermaid), quickstart in one command, results tables generated from `eval/results/`
+- [ ] 5-8 ADRs covering the main decisions
+- [ ] `docs/architecture.md`, API docs link, security and privacy notes (what is stored, retention, redaction)
+- [ ] Seeded demo tenant using only sample data with no real PII (`make seed`)
+- [ ] `docs/RESUME_NOTES.md`: list every measurable claim with the file that proves it; unfinished items marked as designed
+
+**Accept:** a stranger can clone, run, and evaluate the project from the README alone.
+**HUMAN:** record the 2-3 minute demo video; write the short write-up.
+
+---
+
+## First prompt to paste into Codex
+
+> Read AGENTS.md and TASKS.md in full. Start Phase 0. Create the monorepo layout, docker-compose, FastAPI skeleton, the full SQLAlchemy schema with an Alembic initial migration, the Makefile targets, pre-commit/ruff/mypy/pytest setup, and the GitHub Actions workflow. Make `make lint` and `make test` pass offline. When done, tick the Phase 0 tasks, add a Status log entry, and summarize what you did and what you need from me before Phase 1.
+
+## Prompt for each later phase
+
+> Continue with the next unchecked phase in TASKS.md. Restate the acceptance criteria, implement with tests, run `make lint` and `make test`, tick the tasks, update the Status log, and list anything you need from me (marked HUMAN) before moving on.
+
+---
+
+## Status log
+
+| Date | Phase | What changed | Next |
+|---|---|---|---|
+| | | | |
