@@ -8,7 +8,7 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 
 ## Phase 0: Foundations
 
-- [ ] Create the monorepo layout from `AGENTS.md` section 3 (empty packages with `__init__.py` / minimal Next.js app)
+- [x] Create the monorepo layout from `AGENTS.md` section 3 (empty packages with `__init__.py` / minimal Next.js app)
 - [ ] `docker-compose.yml`: Postgres with pgvector, Redis, api, worker, beat, web
 - [ ] FastAPI skeleton: `/health`, config via Pydantic Settings, structured logging
 - [ ] SQLAlchemy models + Alembic initial migration for the **full** schema in `AGENTS.md` section 5
