@@ -11,7 +11,7 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 - [x] Create the monorepo layout from `AGENTS.md` section 3 (empty packages with `__init__.py` / minimal Next.js app)
 - [x] `docker-compose.yml`: Postgres with pgvector, Redis, api, worker, beat, web
 - [x] FastAPI skeleton: `/health`, config via Pydantic Settings, structured logging
-- [ ] SQLAlchemy models + Alembic initial migration for the **full** schema in `AGENTS.md` section 5
+- [x] SQLAlchemy models + Alembic initial migration for the **full** schema in `AGENTS.md` section 5
 - [ ] Unique index on `reviews (tenant_id, source, external_review_id)`
 - [ ] Tooling: ruff, mypy, pytest, pre-commit, `Makefile` targets from `AGENTS.md` section 7
 - [ ] GitHub Actions: lint + test on every push; cache dependencies
