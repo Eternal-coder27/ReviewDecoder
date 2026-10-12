@@ -13,7 +13,7 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 - [x] FastAPI skeleton: `/health`, config via Pydantic Settings, structured logging
 - [x] SQLAlchemy models + Alembic initial migration for the **full** schema in `AGENTS.md` section 5
 - [x] Unique index on `reviews (tenant_id, source, external_review_id)`
-- [ ] Tooling: ruff, mypy, pytest, pre-commit, `Makefile` targets from `AGENTS.md` section 7
+- [x] Tooling: ruff, mypy, pytest, pre-commit, `Makefile` targets from `AGENTS.md` section 7
 - [ ] GitHub Actions: lint + test on every push; cache dependencies
 - [ ] `docs/adr/001-normalized-schema.md`
 

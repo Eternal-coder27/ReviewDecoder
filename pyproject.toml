@@ -1,0 +1,56 @@
+[project]
+name = "reviewpulse"
+version = "0.1.0"
+description = "ReviewPulse API and shared Python packages"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "alembic>=1.16,<2",
+    "celery>=5.5,<6",
+    "fastapi>=0.116,<1",
+    "pgvector>=0.4,<1",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic-settings>=2.10,<3",
+    "redis>=6.2,<7",
+    "sqlalchemy>=2.0,<3",
+    "uvicorn>=0.35,<1",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28,<1",
+    "mypy>=1.17,<2",
+    "pre-commit>=4.2,<5",
+    "pytest>=8.4,<9",
+    "ruff>=0.12,<1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["apps/api/tests", "packages/ml/tests"]
+pythonpath = ["apps/api", "packages/ml"]
+markers = [
+    "unit: offline unit tests",
+    "integration: offline integration tests",
+    "eval: model-backed evaluation",
+    "e2e: end-to-end tests",
+]
+addopts = "-m 'not eval and not e2e'"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["apps/api", "packages/ml"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "apps/api:packages/ml"
+files = ["apps/api/reviewpulse_api", "packages/ml/reviewpulse_ml"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+ignore_missing_imports = true
+

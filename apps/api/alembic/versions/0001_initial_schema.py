@@ -4,9 +4,10 @@ Revision ID: 0001_initial_schema
 Revises:
 """
 
-from alembic import op
-from pgvector.sqlalchemy import Vector
 import sqlalchemy as sa
+from pgvector.sqlalchemy import Vector
+
+from alembic import op
 
 revision = "0001_initial_schema"
 down_revision = None
@@ -23,7 +24,10 @@ def _tenant() -> sa.Column[int]:
 
 
 def _created() -> sa.Column[object]:
-    return sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False)
+    return sa.Column(
+        "created_at", sa.DateTime(timezone=True),
+        server_default=sa.func.now(), nullable=False,
+    )
 
 
 TENANT_TABLES = (
