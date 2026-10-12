@@ -15,7 +15,7 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 - [x] Unique index on `reviews (tenant_id, source, external_review_id)`
 - [x] Tooling: ruff, mypy, pytest, pre-commit, `Makefile` targets from `AGENTS.md` section 7
 - [x] GitHub Actions: lint + test on every push; cache dependencies
-- [ ] `docs/adr/001-normalized-schema.md`
+- [x] `docs/adr/001-normalized-schema.md`
 
 **Accept:** `make up` brings up a healthy stack; `make migrate` applies cleanly on an empty DB; `make lint test` passes locally and in CI.
 
