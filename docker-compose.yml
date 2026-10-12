@@ -1,0 +1,80 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: reviewpulse
+      POSTGRES_USER: reviewpulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reviewpulse -d reviewpulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: uv run uvicorn reviewpulse_api.main:app --host 0.0.0.0 --port 8000
+    environment: &api_environment
+      DATABASE_URL: postgresql+psycopg://reviewpulse:${POSTGRES_PASSWORD:-local-development-only}@db:5432/reviewpulse
+      REDIS_URL: redis://redis:6379/0
+      PYTHONPATH: /app/apps/api:/app/packages/ml
+    ports:
+      - "8000:8000"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: uv run celery -A reviewpulse_api.workers.celery_app worker --loglevel=INFO
+    environment: *api_environment
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  beat:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: uv run celery -A reviewpulse_api.workers.celery_app beat --loglevel=INFO
+    environment: *api_environment
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  web:
+    build:
+      context: apps/web
+    environment:
+      REVIEWPULSE_API_URL: http://api:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
