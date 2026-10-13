@@ -27,7 +27,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    command: uv run uvicorn reviewpulse_api.main:app --host 0.0.0.0 --port 8000
+    command: uv run --no-dev --offline uvicorn reviewpulse_api.main:app --host 0.0.0.0 --port 8000
     environment: &api_environment
       DATABASE_URL: postgresql+psycopg://reviewpulse:${POSTGRES_PASSWORD:-local-development-only}@db:5432/reviewpulse
       REDIS_URL: redis://redis:6379/0
@@ -47,7 +47,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    command: uv run celery -A reviewpulse_api.workers.celery_app worker --loglevel=INFO
+    command: uv run --no-dev --offline celery -A reviewpulse_api.workers.celery_app worker --loglevel=INFO
     environment: *api_environment
     depends_on:
       db: { condition: service_healthy }
@@ -57,7 +57,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    command: uv run celery -A reviewpulse_api.workers.celery_app beat --loglevel=INFO
+    command: uv run --no-dev --offline celery -A reviewpulse_api.workers.celery_app beat --loglevel=INFO
     environment: *api_environment
     depends_on:
       db: { condition: service_healthy }

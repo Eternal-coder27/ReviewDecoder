@@ -203,3 +203,4 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 | Date | Phase | What changed | Next |
 |---|---|---|---|
 | 2026-10-12 | 0 | All eight foundations tasks committed and pushed; offline Ruff, mypy, pytest, ESLint and TypeScript checks pass. Alembic SQL renders; live Docker migration awaits CI or a Docker host. | Review CI and Compose health, then begin Phase 1 only when requested; owner supplies Kaggle data for ingestion validation. |
+| 2026-10-13 | 0 verification | Added a hosted Compose smoke job for all six services, live migrations, pgvector, RLS, review index, and HTTP health. Runtime containers use locked offline Python dependencies. | Confirm both CI jobs pass before declaring the Phase 0 acceptance gate met. |
