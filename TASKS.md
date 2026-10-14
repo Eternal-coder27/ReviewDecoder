@@ -23,7 +23,7 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 
 ## Phase 1: Ingestion
 
-- [ ] `NormalizedReview` + `ReviewSource` interfaces in `packages/ml`
+- [x] `NormalizedReview` + `ReviewSource` interfaces in `packages/ml`
 - [ ] `POST /api/v1/ingest/upload`: accept CSV and JSON; limits on file size and rows
 - [ ] Validation: `review_text` required; `rating` (1-5), `date`, `app_version`, `language` optional; reject bad rows with per-row reasons, keep good rows
 - [ ] `ingest_jobs` row per upload with status and counts (received, inserted, duplicates, rejected)
@@ -206,3 +206,4 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 | 2026-10-13 | 0 verification | Added a hosted Compose smoke job for all six services, live migrations, pgvector, RLS, review index, and HTTP health. Runtime containers use locked offline Python dependencies. | Confirm both CI jobs pass before declaring the Phase 0 acceptance gate met. |
 | 2026-10-13 | 0 accepted | GitHub Actions run [38439407642](https://github.com/Eternal-coder27/ReviewDecoder/actions/runs/38439407642) passed both lint-test-migrate and compose-smoke, including the healthy six-service stack and fresh database migration. | Phase 1 remains untouched; owner supplies Kaggle data when ready to begin ingestion. |
 | 2026-10-13 | 0 study guide | Added `docs/PHASE_0_STUDY_GUIDE.md` covering architecture, file map, runtime paths, database constraints, verification, errors and fixes, and interview questions. Local Ruff, mypy, pytest, ESLint, and TypeScript checks passed. | Owner studies Phase 0; begin Phase 1 only when requested. |
+| 2026-10-14 | 1 contracts | Added the exact shared review and processing interfaces, deterministic offline fakes, and contract tests; lint, type checks, and tests passed. | Implement the tenant-scoped upload path and validation without exposing unauthenticated tenant selection. |
