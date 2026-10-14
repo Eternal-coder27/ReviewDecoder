@@ -32,6 +32,9 @@ services:
       DATABASE_URL: postgresql+psycopg://reviewpulse:${POSTGRES_PASSWORD:-local-development-only}@db:5432/reviewpulse
       REDIS_URL: redis://redis:6379/0
       PYTHONPATH: /app/apps/api:/app/packages/ml
+      INGEST_DEV_MODE: ${INGEST_DEV_MODE:-false}
+      INGEST_DEV_TOKEN: ${INGEST_DEV_TOKEN:-}
+      INGEST_DEV_TENANT_ID: ${INGEST_DEV_TENANT_ID:-1}
     ports:
       - "8000:8000"
     depends_on:

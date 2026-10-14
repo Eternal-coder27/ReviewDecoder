@@ -59,6 +59,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Configure ephemeral development session
+        run: |
+          echo "INGEST_DEV_MODE=true" >> "$GITHUB_ENV"
+          echo "INGEST_DEV_TENANT_ID=1" >> "$GITHUB_ENV"
+          echo "INGEST_DEV_TOKEN=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - name: Validate Compose configuration
         run: docker compose config --quiet
       - name: Build and start all services
@@ -78,6 +83,8 @@ jobs:
           test "$(docker compose exec -T db psql -U reviewpulse -d reviewpulse -Atqc "SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='public.reviews'::regclass")" = t
           curl --fail --silent --show-error http://localhost:8000/health | grep -q '"status":"ok"'
           curl --fail --silent --show-error --output /dev/null http://localhost:3000/
+      - name: Exercise synthetic Phase 1 ingestion
+        run: docker compose exec -T api uv run --no-dev --offline python scripts/phase1_smoke.py
       - name: Show service diagnostics on failure
         if: failure()
         run: |

@@ -29,7 +29,7 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "packages/ml/tests"]
-pythonpath = ["apps/api", "packages/ml"]
+pythonpath = [".", "apps/api", "packages/ml"]
 markers = [
     "unit: offline unit tests",
     "integration: offline integration tests",
