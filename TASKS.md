@@ -24,14 +24,14 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 ## Phase 1: Ingestion
 
 - [x] `NormalizedReview` + `ReviewSource` interfaces in `packages/ml`
-- [ ] `POST /api/v1/ingest/upload`: accept CSV and JSON; limits on file size and rows
-- [ ] Validation: `review_text` required; `rating` (1-5), `date`, `app_version`, `language` optional; reject bad rows with per-row reasons, keep good rows
-- [ ] `ingest_jobs` row per upload with status and counts (received, inserted, duplicates, rejected)
-- [ ] `ingest_review()`: single shared insert path, `ON CONFLICT DO NOTHING`, content-hash `external_review_id` for uploads
-- [ ] Celery task processes uploads in batches; endpoint returns a job ID immediately
-- [ ] `GET /api/v1/ingest/jobs/{id}` for status
-- [ ] `scripts/load_kaggle.py`: map the Kaggle Google Play reviews CSVs into the upload format
-- [ ] Tests: malformed rows, large files, re-upload creates zero duplicates, overlapping workers create zero duplicates
+- [x] `POST /api/v1/ingest/upload`: accept CSV and JSON; limits on file size and rows
+- [x] Validation: `review_text` required; `rating` (1-5), `date`, `app_version`, `language` optional; reject bad rows with per-row reasons, keep good rows
+- [x] `ingest_jobs` row per upload with status and counts (received, inserted, duplicates, rejected)
+- [x] `ingest_review()`: single shared insert path, `ON CONFLICT DO NOTHING`, content-hash `external_review_id` for uploads
+- [x] Celery task processes uploads in batches; endpoint returns a job ID immediately
+- [x] `GET /api/v1/ingest/jobs/{id}` for status
+- [x] `scripts/load_kaggle.py`: map the Kaggle Google Play reviews CSVs into the upload format
+- [x] Tests: malformed rows, large files, re-upload creates zero duplicates, overlapping workers create zero duplicates
 
 **Accept:** uploading a 12,000-row CSV inserts all valid rows; uploading it again inserts 0; bad rows are reported, not fatal.
 **HUMAN:** download the Kaggle datasets into `eval/data/` (gitignored).
@@ -207,3 +207,4 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 | 2026-10-13 | 0 accepted | GitHub Actions run [38439407642](https://github.com/Eternal-coder27/ReviewDecoder/actions/runs/38439407642) passed both lint-test-migrate and compose-smoke, including the healthy six-service stack and fresh database migration. | Phase 1 remains untouched; owner supplies Kaggle data when ready to begin ingestion. |
 | 2026-10-13 | 0 study guide | Added `docs/PHASE_0_STUDY_GUIDE.md` covering architecture, file map, runtime paths, database constraints, verification, errors and fixes, and interview questions. Local Ruff, mypy, pytest, ESLint, and TypeScript checks passed. | Owner studies Phase 0; begin Phase 1 only when requested. |
 | 2026-10-14 | 1 contracts | Added the exact shared review and processing interfaces, deterministic offline fakes, and contract tests; lint, type checks, and tests passed. | Implement the tenant-scoped upload path and validation without exposing unauthenticated tenant selection. |
+| 2026-10-14 | 1 accepted (synthetic) | Bounded CSV/JSON ingestion, safe row errors, tenant-scoped development session, Redis staging, Celery batches, conflict-safe inserts, job status, and Kaggle mapper are implemented. Local Ruff, mypy, pytest (30 passed), ESLint and TypeScript passed. GitHub Actions run [38528120762](https://github.com/Eternal-coder27/ReviewDecoder/actions/runs/38528120762) passed both jobs, including a synthetic 12,000-row insert, zero-insert re-upload, bad-row report, and overlapping jobs against PostgreSQL. | Owner downloads Kaggle CSVs into ignored `eval/data/` for real column-mapping review; do not ingest personal review data until Phase 2 redaction and retention are verified. |
