@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +13,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://reviewpulse:local-development-only@localhost:5432/reviewpulse"
     redis_url: str = "redis://localhost:6379/0"
     log_level: str = "INFO"
+    ingest_dev_mode: bool = False
+    ingest_dev_token: SecretStr | None = None
+    ingest_dev_tenant_id: int | None = Field(default=None, ge=1)
 
 
 @lru_cache
