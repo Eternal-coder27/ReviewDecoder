@@ -51,6 +51,11 @@ jobs:
           npm run typecheck --prefix apps/web
       - name: Run offline tests
         run: uv run --offline pytest
+      - name: Regenerate and verify synthetic redaction results
+        run: |
+          uv run --offline python scripts/generate_synthetic_pii.py
+          uv run --offline python scripts/eval_redaction.py
+          git diff --exit-code -- eval/results/redaction.json
       - name: Apply initial migrations to empty PostgreSQL
         run: uv run --offline alembic -c apps/api/alembic.ini upgrade head
 
@@ -85,6 +90,8 @@ jobs:
           curl --fail --silent --show-error --output /dev/null http://localhost:3000/
       - name: Exercise synthetic Phase 1 ingestion
         run: docker compose exec -T api uv run --no-dev --offline python scripts/phase1_smoke.py
+      - name: Verify Phase 2 redaction and purge on PostgreSQL
+        run: docker compose exec -T api uv run --no-dev --offline python scripts/phase2_smoke.py
       - name: Show service diagnostics on failure
         if: failure()
         run: |

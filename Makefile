@@ -22,7 +22,9 @@ lint:
 	cd apps/web && npm run lint && npm run typecheck
 
 eval:
-	@echo "TBD (run make eval): model evaluation is planned for Phase 3"
+	uv run --offline python scripts/generate_synthetic_pii.py
+	uv run --offline python scripts/eval_redaction.py
+	@echo "Sentiment model evaluation is planned for Phase 3"
 
 load:
 	@echo "Load testing is planned for Phase 11"

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     ingest_dev_mode: bool = False
     ingest_dev_token: SecretStr | None = None
     ingest_dev_tenant_id: int | None = Field(default=None, ge=1)
+    raw_text_retention_days: int = Field(default=30, ge=1)
 
 
 @lru_cache
