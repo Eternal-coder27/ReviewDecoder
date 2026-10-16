@@ -44,18 +44,18 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 4. When you want an upload-format file, run `uv run --offline python scripts/load_kaggle.py eval/data/reviews.csv --output eval/data/upload_ready.csv` from the repository root. This writes `review_text,rating,date,app_version,language,external_review_id`; it omits source metadata such as `userName` and `userImage`. Both CSVs remain under `eval/data/`. The mapper reports rows transformed, not rows validated or inserted.
 5. Confirm both files are ignored: `git check-ignore eval/data/reviews.csv eval/data/upload_ready.csv`. Check `git status --short` before any commit. Read the dataset's current license and terms on Kaggle before using it in a public demo or sharing any derived rows; if rights are unclear, keep it for private local inspection only and choose a clearly permitted dataset for publication.
 
-**Data conditions:** use a UTF-8 CSV with one review per row and a nonempty recognized text column. For a later API upload, each review must be at most 10,000 characters, ratings (when present) must be integers from 1 to 5, dates must be ISO-style timestamps, and each upload must fit the 20,000-row and 20 MiB limits. The source CSV may include empty or invalid rows; the upload validator reports those separately. Review text may contain personal information even when the dataset is public. **Do not upload this real dataset to the Phase 1 API or a hosted service yet**: automatic redaction and raw-text purging are Phase 2 work (ADR 002). Kaggle star ratings are useful context, not a hand-labeled sentiment ground truth; the Phase 3 holdout is a separate owner-labeling task.
+**Data conditions:** use a UTF-8 CSV with one review per row and a nonempty recognized text column. For a later API upload, each review must be at most 10,000 characters, ratings (when present) must be integers from 1 to 5, dates must be ISO-style timestamps, and each upload must fit the 20,000-row and 20 MiB limits. The source CSV may include empty or invalid rows; the upload validator reports those separately. Review text may contain personal information even when the dataset is public. **Do not upload this real dataset to the API or a hosted service yet**: Phase 2's model-free redactor is verified only on a small fictional set and can miss arbitrary personal information (ADR 003). Kaggle star ratings are useful context, not a hand-labeled sentiment ground truth; the Phase 3 holdout is a separate owner-labeling task.
 
 ---
 
 ## Phase 2: PII redaction
 
-- [ ] `Redactor` implementation using Presidio (emails, phone numbers, person names, locations, credit cards, URLs, IP addresses) with custom recognizers for locale-specific phone/ID formats
-- [ ] Redaction runs as the first processing step after ingest; `redacted_text` filled before any other stage runs
-- [ ] Scheduled purge job: null out `raw_text` after `RAW_TEXT_RETENTION_DAYS` (default 30)
-- [ ] `eval/data/synthetic_pii.csv` generator script: reviews with planted fake emails, names, phones and the expected entities
-- [ ] `make eval` computes redaction precision and recall on the synthetic set, writes `eval/results/redaction.json`
-- [ ] Tests: leakage test (no planted entity survives in `redacted_text`), purge job test
+- [x] `Redactor` implementation using Presidio (emails, phone numbers, person names, locations, credit cards, URLs, IP addresses) with custom recognizers for locale-specific phone/ID formats
+- [x] Redaction runs as the first processing step after ingest; `redacted_text` filled before any other stage runs
+- [x] Scheduled purge job: null out `raw_text` after `RAW_TEXT_RETENTION_DAYS` (default 30)
+- [x] `eval/data/synthetic_pii.csv` generator script: reviews with planted fake emails, names, phones and the expected entities
+- [x] `make eval` computes redaction precision and recall on the synthetic set, writes `eval/results/redaction.json`
+- [x] Tests: leakage test (no planted entity survives in `redacted_text`), purge job test
 
 **Accept:** leakage test passes; redaction metrics file exists; purge job verified.
 
@@ -219,3 +219,4 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 | 2026-10-14 | 1 contracts | Added the exact shared review and processing interfaces, deterministic offline fakes, and contract tests; lint, type checks, and tests passed. | Implement the tenant-scoped upload path and validation without exposing unauthenticated tenant selection. |
 | 2026-10-14 | 1 accepted (synthetic) | Bounded CSV/JSON ingestion, safe row errors, tenant-scoped development session, Redis staging, Celery batches, conflict-safe inserts, job status, and Kaggle mapper are implemented. Local Ruff, mypy, pytest (30 passed), ESLint and TypeScript passed. GitHub Actions run [38528120762](https://github.com/Eternal-coder27/ReviewDecoder/actions/runs/38528120762) passed both jobs, including a synthetic 12,000-row insert, zero-insert re-upload, bad-row report, and overlapping jobs against PostgreSQL. | Owner downloads Kaggle CSVs into ignored `eval/data/` for real column-mapping review; do not ingest personal review data until Phase 2 redaction and retention are verified. |
 | 2026-10-15 | 1 dataset handoff | Documented a specific lightweight Kaggle review CSV, local placement and mapping commands, input limits, Git ignore check, and the Phase 2 privacy boundary. | Owner places the CSV in `eval/data/` for local inspection; real ingestion waits for verified redaction and retention. |
+| 2026-10-17 | 2 accepted (synthetic) | Presidio pattern redaction runs before review insert; a daily tenant-scoped job purges expired raw text. Offline Ruff, mypy, pytest (38 passed), ESLint, and TypeScript checks passed; synthetic metrics regenerated without diff. Owner's GitHub Actions screenshot shows a green run for commit `be7b3bf`, whose CI includes the PostgreSQL purge smoke check. | Stop before Phase 3. Keep real Kaggle reviews local: the model-free detector needs broader evaluation before real-review ingestion. |
