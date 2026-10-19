@@ -13,8 +13,10 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "pydantic-settings>=2.10,<3",
     "redis>=6.2,<7",
+    "scikit-learn>=1.7,<2",
     "sqlalchemy>=2.0,<3",
     "uvicorn>=0.35,<1",
+    "vadersentiment==3.3.2",
 ]
 
 [dependency-groups]

@@ -1,6 +1,7 @@
 """Runtime configuration loaded from environment variables."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -17,6 +18,10 @@ class Settings(BaseSettings):
     ingest_dev_token: SecretStr | None = None
     ingest_dev_tenant_id: int | None = Field(default=None, ge=1)
     raw_text_retention_days: int = Field(default=30, ge=1)
+    sentiment_model: Literal["vader", "hf_pretrained", "finetuned", "llm"] = "vader"
+    sentiment_confidence_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    sentiment_model_ref: str | None = None
+    sentiment_model_version: str | None = None
 
 
 @lru_cache

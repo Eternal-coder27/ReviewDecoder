@@ -73,7 +73,11 @@ def mark_upload_failed(job_id: int, tenant_id: int) -> None:
 @celery_app.task(bind=True, name="reviewpulse.process_upload", max_retries=3)
 def process_upload(self: object, job_id: int, tenant_id: int) -> None:
     try:
-        process_staged_upload(job_id, tenant_id, get_upload_store())
+        outcome = process_staged_upload(job_id, tenant_id, get_upload_store())
+        if outcome is not None:
+            from reviewpulse_api.workers.sentiment import classify_reviews
+
+            classify_reviews.delay(tenant_id)
     except Exception:
         retries = getattr(getattr(self, "request"), "retries")
         if retries >= 3:
