@@ -90,6 +90,8 @@ jobs:
           curl --fail --silent --show-error --output /dev/null http://localhost:3000/
       - name: Exercise synthetic Phase 1 ingestion
         run: docker compose exec -T api uv run --no-dev --offline python scripts/phase1_smoke.py
+      - name: Verify Phase 3 sentiment pipeline on PostgreSQL
+        run: docker compose exec -T api uv run --no-dev --offline python scripts/phase3_smoke.py
       - name: Verify Phase 2 redaction and purge on PostgreSQL
         run: docker compose exec -T api uv run --no-dev --offline python scripts/phase2_smoke.py
       - name: Show service diagnostics on failure

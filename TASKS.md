@@ -63,18 +63,20 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 
 ## Phase 3: Sentiment and model bake-off
 
-- [ ] `SentimentClassifier` implementations: `VaderClassifier`, `HFPretrainedClassifier`, `FinetunedClassifier` (loads from a path or Hub ID), `LLMClassifier` (strict JSON via `LLMClient`)
-- [ ] Confidence threshold config; low-confidence predictions set `is_uncertain=True` (label still returned)
-- [ ] `scripts/make_labeling_sheet.py`: sample 300 reviews (stratified by rating) into `eval/labels/to_label.csv`; 100 rows flagged for double-labeling
-- [ ] `eval/labels/` loader and agreement script (Cohen's kappa for the double-labeled rows)
-- [ ] `reviewpulse_ml/eval/bakeoff.py`: run every classifier on the labeled holdout; record accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, latency per review, and cost per 1,000 reviews (LLM)
+- [x] `SentimentClassifier` implementations: `VaderClassifier`, `HFPretrainedClassifier`, `FinetunedClassifier` (loads from a path or Hub ID), `LLMClassifier` (strict JSON via `LLMClient`)
+- [x] Confidence threshold config; low-confidence predictions set `is_uncertain=True` (label still returned)
+- [x] `scripts/make_labeling_sheet.py`: sample 300 reviews (stratified by rating) into `eval/labels/to_label.csv`; 100 rows flagged for double-labeling
+- [x] `eval/labels/` loader and agreement script (Cohen's kappa for the double-labeled rows)
+- [x] `reviewpulse_ml/eval/bakeoff.py`: run every classifier on the labeled holdout; record accuracy, macro-F1, per-class precision/recall/F1, confusion matrix, latency per review, and cost per 1,000 reviews (LLM)
 - [ ] Output `eval/results/bakeoff.json` and a rendered `eval/results/bakeoff.md` table
-- [ ] `notebooks/finetune_distilbert.ipynb` (or script) with instructions for free Colab/Kaggle GPU; weights not committed
-- [ ] Pipeline task: classify new reviews with the configured production model; store `model_version`
+- [x] `notebooks/finetune_distilbert.ipynb` (or script) with instructions for free Colab/Kaggle GPU; weights not committed
+- [x] Pipeline task: classify new reviews with the configured production model; store `model_version`
 - [ ] `docs/adr/00X-sentiment-model-choice.md` explaining the choice from real results
 
 **Accept:** bake-off files generated from the real labeled set; production classifier selectable by config; neutral-class performance discussed honestly in the ADR.
 **HUMAN:** hand-label `to_label.csv`; run fine-tuning in Colab; provide an LLM API key.
+
+**Current Phase 3 gate:** the private 300-row sheet has been generated locally and is Git-ignored. The four-model bake-off files and final model-choice ADR are pending actual human labels, approved model artifacts, a budgeted LLM provider client/key, and measured costs. VADER is a provisional offline worker baseline; do not present it as the selected winner. See `docs/PHASE_3_LABELING_GUIDE.md`.
 
 ---
 
@@ -222,3 +224,4 @@ Legend: `[ ]` todo, `[x]` done, **HUMAN** = needs the owner (do everything else 
 | 2026-10-17 | 2 accepted (synthetic) | Presidio pattern redaction runs before review insert; a daily tenant-scoped job purges expired raw text. Offline Ruff, mypy, pytest (38 passed), ESLint, and TypeScript checks passed; synthetic metrics regenerated without diff. Owner's GitHub Actions screenshot shows a green run for commit `be7b3bf`, whose CI includes the PostgreSQL purge smoke check. | Stop before Phase 3. Keep real Kaggle reviews local: the model-free detector needs broader evaluation before real-review ingestion. |
 | 2026-10-17 | 1 study guide | Added `docs/PHASE_1_STUDY_GUIDE.md` with the Phase 0 connection, full ingestion path, file map, dataset mapping, synthetic smoke evidence, observed obstacles, limitations, and interview practice. | Owner studies Phase 1; Phase 3 remains untouched until requested. |
 | 2026-10-20 | 2 study guide | Added `docs/PHASE_2_STUDY_GUIDE.md` with a beginner-friendly Phase 0/1/2 walkthrough, redactor and purge internals, fictional evaluation math, verification limits, observed obstacles, and interview practice. | Owner studies Phase 2; keep real reviews local and leave Phase 3 untouched until requested. |
+| 2026-10-20 | 3 implementation | Added four classifier adapters, configurable uncertainty, private stratified labeling sheet and Cohen-kappa validator, full bake-off harness, remote fine-tuning script, and redacted-only tenant classification worker. Offline Ruff, mypy, pytest (46 passed), ESLint, and TypeScript passed. Added hosted PostgreSQL smoke check; its CI result remains pending. No real bake-off metrics were generated. | Owner labels the ignored 300-row sheet (100 second labels); arrange approved remote fine-tuning and budgeted LLM provider. Then run the real bake-off, commit results, and write the model-choice ADR before Phase 4. |

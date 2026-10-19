@@ -12,3 +12,8 @@ node_modules/
 *.tsbuildinfo
 eval/data/*
 !eval/data/.gitkeep
+eval/labels/to_label.csv
+eval/labels/holdout.csv
+notebooks/artifacts/
+*.safetensors
+*.bin

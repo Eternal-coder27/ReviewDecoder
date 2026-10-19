@@ -24,7 +24,7 @@ lint:
 eval:
 	uv run --offline python scripts/generate_synthetic_pii.py
 	uv run --offline python scripts/eval_redaction.py
-	@echo "Sentiment model evaluation is planned for Phase 3"
+	uv run --offline python scripts/eval_sentiment.py
 
 load:
 	@echo "Load testing is planned for Phase 11"
