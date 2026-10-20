@@ -7,16 +7,24 @@ redactor can miss names or other private details. Keep the sheet on your laptop.
 It is Git-ignored and must not be uploaded to GitHub or an online spreadsheet.
 The generator refuses to overwrite an existing sheet, protecting your labels.
 
+An AI-assisted first pass now appears in `ai_suggestion`. These are draft
+opinions, **not human labels or ground truth**. `ai_review_priority=yes` marks
+mixed or ambiguous reviews that deserve extra attention. The original sheet
+is backed up locally under ignored `eval/data/`. All `label_a`, `label_b`, and
+`final_label` cells remain empty until people fill them. Hide the star rating
+and AI suggestion while making an independent judgment when practical; do
+not simply copy the suggestion without reading the review.
+
 ## Fill the sheet
 
 1. Make a backup of `to_label.csv` outside the repository or copy it to
    `eval/labels/holdout.csv` before editing. Both names are Git-ignored.
-2. Read only `redacted_text`. In `label_a`, enter exactly `positive`, `neutral`,
+2. Read `redacted_text` and enter exactly `positive`, `neutral`,
    or `negative` in lowercase. Label the **meaning of the words**, even when
-   the star rating seems inconsistent. Do this for all 300 rows.
+   the star rating or AI suggestion seems inconsistent. Do this for all 300 rows.
 3. For the 100 rows where `needs_second_label` is `yes`, have a second person
-   fill `label_b` independently, without seeing `label_a` or the rating if
-   possible. If no second person is available, make a second pass yourself
+   fill `label_b` independently, without seeing `label_a`, `ai_suggestion`,
+   or the rating if possible. If no second person is available, make a second pass yourself
    after a break without referring to your first labels. Record this limitation
    when reporting agreement.
 4. Fill `final_label` for every row. If the first and second labels agree,
